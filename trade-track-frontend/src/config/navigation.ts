@@ -2,6 +2,7 @@ import type { Component } from 'vue'
 import {
   BookOpen,
   CalendarDays,
+  ChartLine,
   Code2,
   Eclipse,
   LayoutGrid,
@@ -21,6 +22,12 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'calendar', label: 'Calendar', path: '/calendar', icon: CalendarDays },
   { id: 'trades', label: 'Trades & Imports', path: '/trades', icon: List },
   { id: 'journal', label: 'Daily Diary', path: '/journal', icon: BookOpen },
+  {
+    id: 'backtesting',
+    label: 'Backtesting',
+    path: '/backtesting',
+    icon: ChartLine,
+  },
   {
     id: 'algorithms',
     label: 'Visual Scripting',

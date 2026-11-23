@@ -38,6 +38,12 @@ const router = createRouter({
       meta: { title: 'Daily Diary' },
     },
     {
+      path: '/backtesting',
+      name: 'backtesting',
+      component: () => import('@/views/BacktestingView.vue'),
+      meta: { title: 'Backtesting' },
+    },
+    {
       path: '/algorithms',
       name: 'algorithms',
       component: () => import('@/views/AlgorithmsView.vue'),
