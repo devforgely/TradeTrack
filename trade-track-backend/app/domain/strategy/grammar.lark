@@ -1,0 +1,38 @@
+start: statement*
+
+?statement: if_line | if_else | if_block | stop_loss | take_profit
+
+if_line: IF expr THEN action
+if_else: IF "(" expr ")" "{" action "}" ELSE "{" action "}"
+if_block: IF "(" expr ")" "{" action "}"
+
+stop_loss: STOPLOSS NUMBER "%"
+take_profit: TAKEPROFIT NUMBER "%"
+
+action: NAME
+
+expr: or_expr
+or_expr: and_expr (OR and_expr)*
+and_expr: compare (AND compare)*
+compare: term (COMP term)?
+?term: call | NUMBER | group
+group: "(" expr ")"
+
+call: NAME "(" [arglist] ")"
+arglist: NUMBER ("," NUMBER)*
+
+IF.10: "IF"
+THEN.10: "THEN"
+ELSE.10: "ELSE"
+AND.10: "AND"
+OR.10: "OR"
+STOPLOSS.10: "STOPLOSS"
+TAKEPROFIT.10: "TAKEPROFIT"
+COMP: />=|<=|>|<|=/
+NAME: /[A-Z_][A-Z0-9_]*/
+
+COMMENT: /#[^\n]*/
+%ignore COMMENT
+%import common.NUMBER
+%import common.WS
+%ignore WS

@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: tradetrack
+      POSTGRES_PASSWORD: tradetrack
+      POSTGRES_DB: tradetrack
+    ports:
+      - "5432:5432"
+    volumes:
+      - tradetrack-pg:/var/lib/postgresql/data
+
+volumes:
+  tradetrack-pg:
