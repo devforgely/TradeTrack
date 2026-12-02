@@ -12,8 +12,18 @@ router = APIRouter(tags=["market"])
 
 def _public(item: Instrument) -> dict[str, object]:
     return {
+        "venue": item.venue,
         "symbol": item.symbol,
         "display": item.display,
+        "name": item.name,
+        "asset_class": item.asset_class,
+        "currency": item.currency,
+        "calendar": item.calendar,
+        "status": item.status,
+        "figi": item.figi,
+        "sector": item.sector,
+        "industry": item.industry,
+        "listed_on": item.listed_on.isoformat() if item.listed_on else None,
         "base_asset": item.base_asset,
         "quote_asset": item.quote_asset,
         "first_bar": item.first_bar.isoformat() if item.first_bar else None,

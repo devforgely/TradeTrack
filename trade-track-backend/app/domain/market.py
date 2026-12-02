@@ -7,12 +7,22 @@ from typing import Protocol
 
 @dataclass(frozen=True)
 class Instrument:
+    venue: str
     symbol: str
-    base_asset: str
-    quote_asset: str
+    asset_class: str
+    currency: str
+    name: str | None
+    calendar: str
+    status: str
     display: str
     first_bar: date | None
     last_bar: date | None
+    figi: str | None
+    sector: str | None
+    industry: str | None
+    listed_on: date | None
+    base_asset: str | None
+    quote_asset: str | None
 
 
 @dataclass(frozen=True)
@@ -30,7 +40,7 @@ class MarketData(Protocol):
         """Return instruments whose symbol or display name matches the query."""
 
     def get(self, symbol: str) -> Instrument | None:
-        """Return one instrument by Binance symbol or display name."""
+        """Return one instrument by ticker or display name."""
 
     def load_bars(self, symbol: str, start: date, end: date) -> list[Candle]:
         """Return daily candles in the inclusive date range."""

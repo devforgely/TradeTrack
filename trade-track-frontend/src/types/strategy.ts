@@ -30,10 +30,20 @@ export interface StrategyPreset {
 }
 
 export interface MarketSymbol {
+  venue: string
   symbol: string
   display: string
-  base_asset: string
-  quote_asset: string
+  name: string | null
+  asset_class: string
+  currency: string
+  calendar: string
+  status: string
+  figi: string | null
+  sector: string | null
+  industry: string | null
+  listed_on: string | null
+  base_asset: string | null
+  quote_asset: string | null
   first_bar: string | null
   last_bar: string | null
 }

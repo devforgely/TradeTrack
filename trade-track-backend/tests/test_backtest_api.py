@@ -12,12 +12,22 @@ START = datetime(2024, 1, 1, tzinfo=UTC)
 class MemoryMarket:
     def __init__(self) -> None:
         self.instrument = Instrument(
+            venue="binance",
             symbol="BTCUSDT",
-            base_asset="BTC",
-            quote_asset="USDT",
+            asset_class="crypto_spot",
+            currency="USDT",
+            name="Bitcoin / Tether",
+            calendar="crypto_24_7",
+            status="TRADING",
             display="BTC/USDT",
             first_bar=START.date(),
             last_bar=(START + timedelta(days=39)).date(),
+            figi=None,
+            sector=None,
+            industry=None,
+            listed_on=None,
+            base_asset="BTC",
+            quote_asset="USDT",
         )
         self.candles = [
             Candle(
