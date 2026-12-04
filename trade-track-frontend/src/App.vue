@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import AppLayout from '@/layouts/AppLayout.vue'
-import { useThemeStore } from '@/stores/theme'
+import AppLayout from '@/app/layouts/AppLayout.vue'
+import { useThemeStore } from '@/app/stores/theme'
 
 const themeStore = useThemeStore()
 

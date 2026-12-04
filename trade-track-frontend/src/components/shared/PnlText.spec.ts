@@ -25,7 +25,7 @@ describe('useTradesStore', () => {
   it('filters trades by pattern tag', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
-    const { useTradesStore } = await import('@/stores/trades')
+    const { useTradesStore } = await import('@/features/trades/store')
     const store = useTradesStore()
 
     store.patternFilter = 'fomo'
@@ -36,7 +36,7 @@ describe('useTradesStore', () => {
   it('clears all filters', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
-    const { useTradesStore } = await import('@/stores/trades')
+    const { useTradesStore } = await import('@/features/trades/store')
     const store = useTradesStore()
 
     store.patternFilter = 'breakout'
@@ -53,7 +53,7 @@ describe('useJournalStore', () => {
   it('updates excerpt on save', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
-    const { useJournalStore } = await import('@/stores/journal')
+    const { useJournalStore } = await import('@/features/journal/store')
     const store = useJournalStore()
 
     store.selectDate('2023-10-06')
@@ -67,7 +67,7 @@ describe('useJournalStore', () => {
   it('restores draft on discard', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
-    const { useJournalStore } = await import('@/stores/journal')
+    const { useJournalStore } = await import('@/features/journal/store')
     const store = useJournalStore()
 
     const original = store.selectedDay?.excerpt ?? ''
@@ -82,7 +82,7 @@ describe('useThemeStore', () => {
   it('toggles dark class on document', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
-    const { useThemeStore } = await import('@/stores/theme')
+    const { useThemeStore } = await import('@/app/stores/theme')
     const store = useThemeStore()
 
     store.isDark = true
