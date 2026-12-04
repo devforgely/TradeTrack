@@ -4,7 +4,7 @@ from datetime import date
 
 import pandas as pd
 
-from app.domain.market import Candle, MarketData
+from app.domain.market import Candle, MarketReader
 from app.domain.strategy.engine import run_backtest
 from app.domain.strategy.errors import NoBarsError, RunConfigError, UnknownSymbolError
 from app.domain.strategy.ir import StrategyIR
@@ -12,12 +12,8 @@ from app.domain.strategy.parser import parse_script
 from app.domain.strategy.results import BacktestResult
 
 
-def normalize_symbol(value: str) -> str:
-    return value.replace("/", "").replace("-", "").strip().upper()
-
-
 def execute_backtest(
-    market: MarketData,
+    market: MarketReader,
     script: str,
     symbol: str,
     start: date,

@@ -1,1 +1,1 @@
-"""Persistence, brokers, scrapers, and model runtimes (pandas, httpx, etc.)."""
+"""Postgres market data. Vendor fetches belong in sources. Model code belongs in app.modeling."""

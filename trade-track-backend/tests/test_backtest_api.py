@@ -2,8 +2,8 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_market_data
-from app.domain.market import Candle, Instrument
+from app.domain.market import Candle, Instrument, PairDetails
+from app.infrastructure.marketdata.repository import get_market_data
 from app.main import app
 
 START = datetime(2024, 1, 1, tzinfo=UTC)
@@ -19,15 +19,13 @@ class MemoryMarket:
             name="Bitcoin / Tether",
             calendar="crypto_24_7",
             status="TRADING",
-            display="BTC/USDT",
             first_bar=START.date(),
             last_bar=(START + timedelta(days=39)).date(),
             figi=None,
             sector=None,
             industry=None,
             listed_on=None,
-            base_asset="BTC",
-            quote_asset="USDT",
+            details=PairDetails(base_asset="BTC", quote_asset="USDT"),
         )
         self.candles = [
             Candle(
@@ -114,7 +112,10 @@ def test_symbols_search() -> None:
     finally:
         app.dependency_overrides.clear()
     assert response.status_code == 200
-    assert response.json()["symbols"][0]["display"] == "BTC/USDT"
+    symbol = response.json()["symbols"][0]
+    assert symbol["display"] == "BTC/USDT"
+    assert symbol["base_asset"] == "BTC"
+    assert symbol["quote_asset"] == "USDT"
 
 
 def test_parse_error_has_a_line() -> None:

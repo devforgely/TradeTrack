@@ -1,30 +1,25 @@
 """Run a script against stored daily bars."""
 
-from datetime import date
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
 
-from app.api.deps import Market
-from app.api.routes.strategy import script_error
+from app.api.errors import script_error
+from app.api.schemas import RunRequest
 from app.application.run_backtest import execute_backtest
+from app.domain.market import MarketReader
 from app.domain.strategy.errors import NoBarsError, RunConfigError, ScriptError, UnknownSymbolError
+from app.infrastructure.marketdata.repository import get_market_data
 
 router = APIRouter(tags=["backtests"])
 
 
-class RunRequest(BaseModel):
-    script: str
-    symbol: str
-    start: date
-    end: date
-    capital: float = Field(gt=0)
-    position_size_pct: float = Field(gt=0, le=100)
-
-
 @router.post("/backtests/run", response_model=None)
-def run(body: RunRequest, market: Market) -> dict[str, object] | JSONResponse:
+def run(
+    body: RunRequest,
+    market: Annotated[MarketReader, Depends(get_market_data)],
+) -> dict[str, object] | JSONResponse:
     try:
         strategy, result = execute_backtest(
             market,

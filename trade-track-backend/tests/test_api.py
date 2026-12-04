@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from app.domain.models import HealthResponse
+from app.api.schemas import HealthResponse
 from app.main import app
 
 client = TestClient(app)

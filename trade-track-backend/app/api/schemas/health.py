@@ -1,3 +1,5 @@
+"""Health check payload."""
+
 from pydantic import BaseModel, Field
 
 

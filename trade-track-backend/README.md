@@ -8,10 +8,30 @@ Tooling: **[uv](https://docs.astral.sh/uv/)**, **Pydantic**, **Ruff**, **pytest*
 
 | Package | Role |
 |---------|------|
-| `app/api` | HTTP routes and OpenAPI |
-| `app/application` | Use cases and orchestration |
-| `app/domain` | Entities and value objects |
-| `app/infrastructure` | DB, brokers, scrapers, ML runtime |
+| `app/api` | Routes in `routes/`. Request and response models in `schemas/`. |
+| `app/application` | Use cases. Ingest joins a source to the market writer when a scraper exists. |
+| `app/domain/market` | Listing, contract details per instrument type, candles, reader and writer ports |
+| `app/domain/strategy` | Rule language, indicators, and the backtest engine |
+| `app/infrastructure/db` | Postgres connection and `schema.sql` |
+| `app/infrastructure/marketdata` | Postgres implementation of the market reader |
+| `app/infrastructure/sources` | One module per vendor. Returns domain objects. No SQL. |
+| `app/modeling` | One package per instrument family. Uses that family's contract details. |
+| `app/jobs` | CLI entry points, such as `python -m app.jobs.ingest`. Not imported by the API. |
+| `analyst` | Streamlit tools for a quant. Each tool imports use cases from `app`. |
+
+A route asks FastAPI for `get_market_data` in the marketdata package. That function builds the Postgres reader. `api`, `analyst`, and `jobs` call use cases. A use case depends only on domain ports. Postgres implements the reader today. A source returns domain objects and does not write SQL; the first scraper is what calls the writer port. Modeling reads domain types and does not import FastAPI or a scraper. The strategy package stays the rule language; a pricing or signal model does not go there.
+
+Equity, ETF, and mutual fund listings have no contract row. Pair, perpetual, bond, option, future, and CFD each have their own details type, matching the tables in `schema.sql`. The HTTP symbol payload stays flat: `base_asset` and `quote_asset` are filled from a pair or a perpetual.
+
+`sources`, `modeling`, `jobs`, and `analyst/` exist now and stay empty until the first feature that needs them.
+
+`analyst` is a Python package installed with this project, so a tool can import `app`. The API does not import `analyst`. Streamlit stays an optional dependency. When the first tool is added, put `streamlit` in an `analyst` dependency group and run:
+
+```bash
+uv run --group analyst streamlit run analyst/<tool>.py
+```
+
+The page calls the same use cases as the API. A later tool can sit in `analyst/` beside the Streamlit pages.
 
 ## Setup
 

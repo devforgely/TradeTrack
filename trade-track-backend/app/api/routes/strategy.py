@@ -2,8 +2,9 @@
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
 
+from app.api.errors import script_error
+from app.api.schemas import ParseRequest
 from app.domain.strategy.catalog import catalog_payload
 from app.domain.strategy.errors import ScriptError
 from app.domain.strategy.ir import StrategyIR
@@ -11,17 +12,6 @@ from app.domain.strategy.parser import parse_script
 from app.domain.strategy.presets import presets_payload
 
 router = APIRouter(tags=["strategy"])
-
-
-class ParseRequest(BaseModel):
-    script: str
-
-
-def script_error(exc: ScriptError) -> JSONResponse:
-    return JSONResponse(
-        status_code=422,
-        content={"errors": [{"line": exc.line, "column": exc.column, "message": exc.message}]},
-    )
 
 
 @router.post("/strategy/parse", response_model=None)

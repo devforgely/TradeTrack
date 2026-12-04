@@ -1,6 +1,8 @@
+"""Health check."""
+
 from fastapi import APIRouter
 
-from app.domain.models import HealthResponse
+from app.api.schemas import HealthResponse
 
 router = APIRouter(tags=["health"])
 

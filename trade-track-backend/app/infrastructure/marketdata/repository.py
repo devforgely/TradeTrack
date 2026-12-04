@@ -2,17 +2,27 @@
 
 from datetime import UTC, date, datetime, time, timedelta
 
-from app.domain.market import Candle, Instrument
-from app.infrastructure.db.connection import connect
+from psycopg.rows import dict_row
 
-_PAIR_CLASSES = {"crypto_spot", "crypto_perpetual", "forex", "commodity_spot"}
+from app.config import settings
+from app.domain.market import Candle, Instrument, MarketReader, normalize_symbol
+from app.infrastructure.db.connection import connect
+from app.infrastructure.marketdata.mapping import instrument_from_row
 
 _FROM = """
     FROM instruments i
     LEFT JOIN pair_listings p ON p.instrument_id = i.id
+    LEFT JOIN perpetual_contracts perp ON perp.instrument_id = i.id
+    LEFT JOIN bond_issues bond ON bond.instrument_id = i.id
+    LEFT JOIN option_contracts opt ON opt.instrument_id = i.id
+    LEFT JOIN instruments und ON und.id = opt.underlying_id
+    LEFT JOIN future_contracts fut ON fut.instrument_id = i.id
+    LEFT JOIN cfd_contracts cfd ON cfd.instrument_id = i.id
+    LEFT JOIN instruments cfd_und ON cfd_und.id = cfd.underlying_id
 """
 
-_SELECT = """
+_SELECT = (
+    """
     SELECT
         i.venue,
         i.symbol,
@@ -27,19 +37,39 @@ _SELECT = """
         i.sector,
         i.industry,
         i.listed_on,
-        p.base_asset,
-        p.quote_asset
-""" + _FROM
+        p.base_asset AS pair_base,
+        p.quote_asset AS pair_quote,
+        perp.base_asset AS perp_base,
+        perp.quote_asset AS perp_quote,
+        perp.funding_interval,
+        bond.coupon,
+        bond.maturity,
+        bond.frequency,
+        bond.day_count,
+        opt.expiry AS option_expiry,
+        opt.strike,
+        opt.right_side,
+        opt.style,
+        opt.multiplier AS option_multiplier,
+        und.venue AS underlying_venue,
+        und.symbol AS underlying_symbol,
+        fut.root,
+        fut.expiry AS future_expiry,
+        fut.multiplier AS future_multiplier,
+        fut.tick_size,
+        cfd.contract_size,
+        cfd_und.venue AS cfd_underlying_venue,
+        cfd_und.symbol AS cfd_underlying_symbol
+"""
+    + _FROM
+)
 
 _MATCH = """
     i.symbol = %s
     OR upper(i.name) = %s
     OR (p.base_asset || '/' || p.quote_asset) = %s
+    OR (perp.base_asset || '/' || perp.quote_asset) = %s
 """
-
-
-def normalize_symbol(value: str) -> str:
-    return value.replace("/", "").replace("-", "").strip().upper()
 
 
 class PostgresMarketData:
@@ -60,29 +90,39 @@ class PostgresMarketData:
                 OR i.name ILIKE %s
                 OR i.figi ILIKE %s
                 OR p.base_asset ILIKE %s
+                OR perp.base_asset ILIKE %s
                 OR (p.base_asset || '/' || p.quote_asset) ILIKE %s
+                OR (perp.base_asset || '/' || perp.quote_asset) ILIKE %s
               )
             ORDER BY CASE WHEN i.symbol = %s THEN 0 ELSE 1 END, i.symbol
             LIMIT 50
             """
         )
         exact = needle.upper()
-        with connect(self._database_url) as conn:
-            rows = conn.execute(
-                sql,
-                (needle, like, display_like, like, like, display_like, exact),
-            ).fetchall()
-        return [_instrument(row) for row in rows]
+        rows = self._fetch(
+            sql,
+            (
+                needle,
+                like,
+                display_like,
+                like,
+                like,
+                like,
+                display_like,
+                display_like,
+                exact,
+            ),
+        )
+        return [instrument_from_row(row) for row in rows]
 
     def get(self, symbol: str) -> Instrument | None:
         key = normalize_symbol(symbol)
         name = symbol.strip().upper()
         sql = _SELECT + " WHERE " + _MATCH + " ORDER BY i.symbol LIMIT 1"
-        with connect(self._database_url) as conn:
-            row = conn.execute(sql, (key, name, name)).fetchone()
-        if row is None:
+        rows = self._fetch(sql, (key, name, name, name))
+        if not rows:
             return None
-        return _instrument(row)
+        return instrument_from_row(rows[0])
 
     def load_bars(self, symbol: str, start: date, end: date) -> list[Candle]:
         start_at = datetime.combine(start, time.min, tzinfo=UTC)
@@ -105,7 +145,7 @@ class PostgresMarketData:
             ORDER BY b.open_time
         """
         with connect(self._database_url) as conn:
-            rows = conn.execute(sql, (key, name, name, start_at, end_at)).fetchall()
+            rows = conn.execute(sql, (key, name, name, name, start_at, end_at)).fetchall()
         return [
             Candle(
                 open_time=row[0],
@@ -124,65 +164,12 @@ class PostgresMarketData:
             return 252
         return 365
 
-
-def _instrument(row: tuple[object, ...]) -> Instrument:
-    (
-        venue,
-        symbol,
-        asset_class,
-        currency,
-        name,
-        calendar,
-        status,
-        first_bar,
-        last_bar,
-        figi,
-        sector,
-        industry,
-        listed_on,
-        base_asset,
-        quote_asset,
-    ) = row
-    return Instrument(
-        venue=str(venue),
-        symbol=str(symbol),
-        asset_class=str(asset_class),
-        currency=str(currency),
-        name=_text(name),
-        calendar=str(calendar),
-        status=str(status),
-        display=_display(str(asset_class), str(symbol), _text(base_asset), _text(quote_asset)),
-        first_bar=_as_date(first_bar),
-        last_bar=_as_date(last_bar),
-        figi=_text(figi),
-        sector=_text(sector),
-        industry=_text(industry),
-        listed_on=_as_date(listed_on),
-        base_asset=_text(base_asset),
-        quote_asset=_text(quote_asset),
-    )
+    def _fetch(self, sql: str, params: tuple[object, ...]) -> list[dict[str, object]]:
+        with connect(self._database_url) as conn:
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(sql, params)
+                return list(cur.fetchall())
 
 
-def _display(
-    asset_class: str,
-    symbol: str,
-    base: str | None,
-    quote: str | None,
-) -> str:
-    if asset_class in _PAIR_CLASSES and base and quote:
-        return f"{base}/{quote}"
-    return symbol
-
-
-def _text(value: object) -> str | None:
-    if value is None:
-        return None
-    return str(value)
-
-
-def _as_date(value: object) -> date | None:
-    if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, date):
-        return value
-    return None
+def get_market_data() -> MarketReader:
+    return PostgresMarketData(settings.database_url)
